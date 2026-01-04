@@ -1,0 +1,9 @@
+export { Dashboard } from './Dashboard';
+export { CommoditiesPage } from './CommoditiesPage';
+export { LocationsPage } from './LocationsPage';
+export { VehiclesPage } from './VehiclesPage';
+export { MiningPage } from './MiningPage';
+export { WebhooksPage } from './WebhooksPage';
+export { NotificationsPage } from './NotificationsPage';
+export { SettingsPage } from './SettingsPage';
+export { NotFoundPage } from './NotFoundPage';

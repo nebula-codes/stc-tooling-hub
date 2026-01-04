@@ -1,0 +1,190 @@
+version: "3.8"
+
+# =============================================================================
+# STC Operations Hub - Docker Swarm Stack
+# =============================================================================
+# Deploy with: docker stack deploy -c docker-compose.yml stc-hub
+# Or via Portainer Stack deployment
+#
+# Git Origin: https://10.24.204.100:7443/Nebula-Codes/stc-operations-hub.git
+# Registry:   https://10.24.204.100:7443/
+#
+# Images must be built and pushed before deployment:
+#   docker build -t 10.24.204.100:7443/nebula-codes/stc-hub-backend:latest ./backend
+#   docker build -t 10.24.204.100:7443/nebula-codes/stc-hub-frontend:latest ./frontend
+#   docker push 10.24.204.100:7443/nebula-codes/stc-hub-backend:latest
+#   docker push 10.24.204.100:7443/nebula-codes/stc-hub-frontend:latest
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend API Service
+  # ---------------------------------------------------------------------------
+  backend:
+    image: 10.24.204.100:7443/nebula-codes/stc-hub-backend:latest
+    networks:
+      - stc-internal
+    volumes:
+      - backend-data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=file:/app/data/stc-hub.db
+      - CORS_ORIGIN=*
+      - LOG_LEVEL=info
+    secrets:
+      - uex_bearer_token
+      - uex_secret_key
+    configs:
+      - source: backend-env
+        target: /app/.env
+        mode: 0440
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == worker
+        preferences:
+          - spread: node.id
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+      labels:
+        - "traefik.enable=false"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------------------------------------------------------------------
+  # Frontend Web Service
+  # ---------------------------------------------------------------------------
+  frontend:
+    image: 10.24.204.100:7443/nebula-codes/stc-hub-frontend:latest
+    networks:
+      - stc-internal
+      - stc-public
+    ports:
+      - target: 80
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    deploy:
+      mode: replicated
+      replicas: 2
+      placement:
+        constraints:
+          - node.role == worker
+        preferences:
+          - spread: node.id
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.stc-hub.rule=Host(`stc-hub.local`)"
+        - "traefik.http.routers.stc-hub.entrypoints=web"
+        - "traefik.http.services.stc-hub.loadbalancer.server.port=80"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - backend
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  stc-internal:
+    driver: overlay
+    internal: true
+    attachable: true
+    labels:
+      - "com.stc.network=internal"
+  stc-public:
+    driver: overlay
+    attachable: true
+    labels:
+      - "com.stc.network=public"
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  backend-data:
+    driver: local
+    labels:
+      - "com.stc.volume=backend-data"
+
+# =============================================================================
+# Secrets (create before deployment)
+# =============================================================================
+# Create secrets with:
+#   echo "your-bearer-token" | docker secret create uex_bearer_token -
+#   echo "your-secret-key" | docker secret create uex_secret_key -
+# =============================================================================
+secrets:
+  uex_bearer_token:
+    external: true
+  uex_secret_key:
+    external: true
+
+# =============================================================================
+# Configs (create before deployment)
+# =============================================================================
+# Create config with:
+#   docker config create backend-env ./backend/.env.production
+# =============================================================================
+configs:
+  backend-env:
+    external: true

@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-stc-darker text-gray-100 font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold text-white;
+  }
+
+  a {
+    @apply text-stc-primary hover:text-stc-primary/80 transition-colors;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-stc-primary text-white hover:bg-stc-primary/90 focus:ring-2 focus:ring-stc-primary/50;
+  }
+
+  .btn-secondary {
+    @apply btn bg-stc-secondary text-white hover:bg-stc-secondary/80 border border-stc-primary/30;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-gray-300 hover:bg-white/5 hover:text-white;
+  }
+
+  .btn-danger {
+    @apply btn bg-stc-error text-white hover:bg-stc-error/90;
+  }
+
+  .card {
+    @apply bg-stc-dark border border-stc-secondary/50 rounded-xl p-6;
+  }
+
+  .card-hover {
+    @apply card hover:border-stc-primary/50 hover:shadow-glow transition-all duration-300;
+  }
+
+  .input {
+    @apply w-full px-4 py-2 bg-stc-darker border border-stc-secondary/50 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-stc-primary focus:ring-1 focus:ring-stc-primary transition-colors;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-gray-300 mb-1;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-stc-success/20 text-stc-success;
+  }
+
+  .badge-warning {
+    @apply badge bg-stc-warning/20 text-stc-warning;
+  }
+
+  .badge-error {
+    @apply badge bg-stc-error/20 text-stc-error;
+  }
+
+  .badge-info {
+    @apply badge bg-stc-primary/20 text-stc-primary;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-stc-darker;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-stc-secondary rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-stc-primary/50;
+}

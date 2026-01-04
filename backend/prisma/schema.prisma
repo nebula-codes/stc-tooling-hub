@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model WebhookConfiguration {
+  id              String   @id @default(uuid())
+  name            String
+  webhookUrl      String
+  enabled         Boolean  @default(true)
+
+  // UEX API endpoint configuration
+  uexEndpoint         String   // e.g., "/commodities" or "/terminals"
+  requiresBearerToken Boolean  @default(false)
+  requiresSecretKey   Boolean  @default(false)
+
+  // Scheduling
+  intervalSeconds     Int?     // null = manual only, otherwise run every X seconds
+  lastRunAt           DateTime?
+  lastDataHash        String?  // Hash of last data for duplicate detection
+
+  // Message formatting
+  formatType      String   @default("embed") // 'embed', 'plain'
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("webhook_configurations")
+}
+
+model RequestLog {
+  id           String   @id @default(uuid())
+  endpoint     String
+  method       String
+  statusCode   Int
+  responseTime Int
+  cached       Boolean  @default(false)
+  error        String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([endpoint])
+  @@map("request_logs")
+}
+
+model SavedQuery {
+  id        String   @id @default(uuid())
+  name      String
+  queryType String
+  params    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("saved_queries")
+}
+
+model NotificationHistory {
+  id          String   @id @default(uuid())
+  uexId       Int      @unique // The notification ID from UEX
+  sender      String
+  message     String
+  redirectUrl String?
+  dateAdded   DateTime // When UEX says it was added
+  dateRead    DateTime? // When it was read on UEX (null = unread)
+  createdAt   DateTime @default(now()) // When we stored it
+
+  @@index([dateAdded])
+  @@index([createdAt])
+  @@map("notification_history")
+}
